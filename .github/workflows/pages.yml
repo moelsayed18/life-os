@@ -1,5 +1,7 @@
 name: Deploy static site to GitHub Pages
 
+# Recovery trigger: create a fresh run after the December 30 Actions incident.
+
 on:
   push:
     branches:
