@@ -2,6 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
+<script>(function(){try{var l=localStorage.getItem('lifeos.lang')||(/^ar/i.test(navigator.language||'')?'ar':'en');document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';}catch(e){}})();</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#F1F3F6">
@@ -480,6 +481,16 @@ h3{font-family:var(--f-display);letter-spacing:-.01em}
 .rbbar{height:6px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:6px 0 4px}.rbbar i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .4s ease}
 .rbr.now b{color:var(--accent)}
 html{scrollbar-gutter:stable}
+
+/* Arabic-friendly text direction, tickable routine rows */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=time]):not([type=date]):not([type=number]),textarea,.itx,.rbr span,.xhead h4{unicode-bidi:plaintext;text-align:start}
+button.rbr{width:100%;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.rbr.done span{text-decoration:line-through;opacity:.6}
+.wkbars{display:flex;gap:10px;align-items:flex-end;height:68px;margin-top:6px}.wkbars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}.wkbars i{width:100%;background:var(--accent);border-radius:6px 6px 0 0}.wkbars span{font-size:12px;color:var(--muted)}
+.rbe.ed{grid-template-columns:108px 1fr 72px auto auto}@media(max-width:520px){.rbe.ed{grid-template-columns:96px 1fr 62px auto auto}}
+html[lang=ar] body{font-family:'Segoe UI',Tahoma,'Noto Sans Arabic',system-ui,sans-serif}
+.tmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px;padding-inline-start:40px}.tmeta .sm,.tmeta select{min-height:32px;font-size:13px;width:auto}
+.tbs{margin-top:6px}.tbs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;font-weight:600}.rbk{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0;padding-inline-start:68px}.tsub{margin:0 0 8px;padding-inline-start:40px}.tsub summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--accent)}.tbars{display:flex;gap:2px;align-items:flex-end;height:44px;margin-top:6px}.tbars i{flex:1;background:var(--accent);border-radius:2px}.qcprev,.qcq{margin-top:8px}
 </style>
 </head>
 <body>
@@ -682,10 +693,11 @@ function parseCapture(text, today) {
 //--PARSE-END
 /* ================= tasks: the assistant's to-do list ================= */
 function taskAdd(title,due,id,src){
+  var ex=taskExtras(String(title||''));title=ex.t;
   state.tasks=state.tasks||[];
   if(id&&state.tasks.some(function(x){return x.id===id;}))return null;
   var now=Date.now(),t={id:id||nid(state,'t'),t:String(title||'').slice(0,200),due:due||'',done:0,ts:now,u:now};
-  if(src)t.src=src;
+  if(src)t.src=src;if(ex.p)t.p=1;if(ex.r)t.r=ex.r;if(ex.e)t.e=ex.e;if(ex.tg)t.tg=ex.tg;if(ex.bk)t.bk=ex.bk;
   state.tasks.unshift(t);touch('core');return t;
 }
 function tasksOpen(){return (state.tasks||[]).filter(function(x){return !x.x&&!x.done;});}
@@ -706,16 +718,7 @@ function mergeTasks(a,b){
 function taskRowHTML(x,t){var r=taskRowInner(x,t);return (x.due&&x.due<t)?'<div class="trow">'+r+'<button class="sm" data-act="tpost" data-t="'+x.id+'" aria-label="Move to tomorrow">Tomorrow</button></div>':r;}
 function taskRowInner(x,t){
   var lab=dueLabel(x.due,t),over=x.due&&x.due<t;
-  return '<button class="irow" data-act="ttoggle" data-t="'+x.id+'" role="checkbox" aria-checked="false"><span class="ibox">'+CHECK+'</span><span class="itx">'+esc(x.t)+(lab?' <span class="tdue'+(over?' over':'')+'">'+esc(lab)+'</span>':'')+'</span></button>';
-}
-function tasksPanel(d){
-  var t=todayStr();if(d!==t)return '';
-  var due=tasksDueBy(t),und=tasksUndated(),list=due.concat(und),show=list.slice(0,6),rest=list.length-show.length;
-  var h='<div class="panel tasks" style="--c:var(--accent)"><h3>Tasks'+(list.length?' <span class="hint">'+list.length+' open</span>':'')+'</h3>';
-  h+=show.length?show.map(function(x){return taskRowHTML(x,t);}).join(''):'<p class="hint">Nothing waiting. Add what is on your mind below.</p>';
-  if(rest>0)h+='<p class="hint" style="margin-top:6px">+'+rest+' more in Plan</p>';
-  h+='<div class="tadd"><input class="inp" id="taskIn" placeholder="Add a task. Try: call the bank tomorrow" aria-label="New task"><button class="btn sm2 pri" data-act="tadd" data-in="taskIn">Add</button></div></div>';
-  return h;
+  return '<button class="irow" data-act="ttoggle" data-t="'+x.id+'" role="checkbox" aria-checked="false"><span class="ibox">'+CHECK+'</span><span class="itx">'+esc(x.t)+(lab?' <span class="tdue'+(over?' over':'')+'">'+esc(lab)+'</span>':'')+(x.p?' <span class="tdue over">\u2605</span>':'')+(x.r?' <span class="tdue">\u21BB</span>':'')+(x.e?' <span class="tdue">'+x.e+' min</span>':'')+(x.sub&&x.sub.length?' <span class="tdue">'+x.sub.filter(function(q){return q.d;}).length+'/'+x.sub.length+'</span>':'')+((x.sk||0)>=3?' <span class="tdue">\uD83D\uDD25 '+x.sk+'</span>':'')+'</span></button>';
 }
 function prioSug(d,notes){
   if(d!==todayStr())return '';
@@ -732,7 +735,7 @@ function tasksPlanPanel(){
   groups.forEach(function(g){
     if(!g[1].length)return;
     h+='<h4 style="margin:12px 0 2px;font-size:14px;color:var(--muted)">'+g[0]+' ('+g[1].length+')</h4>'+g[1].map(function(x){
-      return '<div class="trow"><button class="irow" data-act="ttoggle" data-t="'+x.id+'" role="checkbox" aria-checked="false"><span class="ibox">'+CHECK+'</span><span class="itx">'+esc(x.t)+'</span></button><input class="inp tdate" type="date" data-td="'+x.id+'" value="'+esc(x.due||'')+'" aria-label="Due date">'+(x.due?'<button class="sm" data-act="tcal" data-t="'+x.id+'" aria-label="Add to calendar">Calendar</button>':'')+(x.due&&x.due<t?'<button class="sm" data-act="tpost" data-t="'+x.id+'">Tomorrow</button>':'')+'<button class="sm" data-act="tdel" data-t="'+x.id+'" aria-label="Delete task">Delete</button></div>';
+      return '<div class="trow"><button class="irow" data-act="ttoggle" data-t="'+x.id+'" role="checkbox" aria-checked="false"><span class="ibox">'+CHECK+'</span><span class="itx">'+esc(x.t)+'</span></button><input class="inp tdate" type="date" data-td="'+x.id+'" value="'+esc(x.due||'')+'" aria-label="Due date">'+(x.due?'<button class="sm" data-act="tcal" data-t="'+x.id+'" aria-label="Add to calendar">Calendar</button>':'')+(x.due&&x.due<t?'<button class="sm" data-act="tpost" data-t="'+x.id+'">Tomorrow</button>':'')+'<button class="sm" data-act="tdel" data-t="'+x.id+'" aria-label="Delete task">Delete</button></div><div class="tmeta"><button class="sm" data-act="tstar" data-t="'+x.id+'" aria-pressed="'+(x.p?'true':'false')+'">'+(x.p?'\u2605':'\u2606')+' Important</button><select class="inp sel" data-trep="'+x.id+'" aria-label="Repeat"><option value="">No repeat</option><option value="d"'+(x.r==='d'?' selected':'')+'>Daily</option><option value="w"'+(x.r==='w'?' selected':'')+'>Weekly</option><option value="m"'+(x.r==='m'?' selected':'')+'>Monthly</option><option value="y"'+(x.r==='y'?' selected':'')+'>Yearly</option></select><button class="sm" data-act="test" data-t="'+x.id+'" aria-label="Time estimate">'+(x.e?x.e+' min':'Estimate')+'</button>'+((x.pc||0)>1?'<span class="hint">postponed '+x.pc+'\u00D7</span>':'')+tskLinkHTML(x)+'</div>'+tskSubHTML(x);
     }).join('');
   });
   if(!open.length)h+='<p class="hint">No open tasks.</p>';
@@ -751,7 +754,7 @@ function icsFile(name,ev){
 function icsDaily(){
   var g=state.settings,t=todayStr(),ev=[];
   for(var i=0;i<30;i++){var d=addDays(t,i);if(isOff(d))continue;
-    ev=ev.concat(icsEvent('lifeos-daily-'+d,d,(shiftOf(d)==='E'?g.remE:g.remM)||'21:00',15,'Life OS: check off your essentials'));}
+    ev=ev.concat(icsEvent('lifeos-daily-'+d,d,g.remM||'21:00',15,trAr('Life OS: check off your essentials')));}
   icsFile('lifeos-reminders.ics',ev);
 }
 function icsTask(id){
@@ -768,32 +771,49 @@ function sizeNudge(){
 }
 /* ================= day routine: an ordinary day as time blocks, per day type ================= */
 var RB_TYPES=[['O','Daily routine']];
-var RB_START={M:[['05:30','Wake up, water, daylight',15],['06:00','Breakfast',30],['07:00','Work',480],['15:30','Walk and decompress',30],['16:30','Training or movement',60],['18:00','Dinner',45],['19:00','Family, friends or study',120],['21:00','Plan tomorrow and wind down',45],['22:00','Sleep',0]],
+var RB_START={L:[['07:00','Wake up, water, daylight',15],['12:30','Lunch',45],['17:00','Movement or training',45],['21:30','Plan tomorrow and wind down',30],['23:00','Sleep',0]],M:[['05:30','Wake up, water, daylight',15],['06:00','Breakfast',30],['07:00','Work',480],['15:30','Walk and decompress',30],['16:30','Training or movement',60],['18:00','Dinner',45],['19:00','Family, friends or study',120],['21:00','Plan tomorrow and wind down',45],['22:00','Sleep',0]],
 E:[['08:00','Wake up, water, daylight',15],['08:30','Breakfast',30],['10:00','Training or movement',60],['11:30','Study or project',90],['13:30','Lunch',45],['14:30','Work',480],['22:30','Dinner and decompress',45],['23:30','Wind down and plan tomorrow',45],['00:30','Sleep',0]],
 O:[['07:00','Wake up, water, daylight',15],['07:30','Breakfast',30],['08:30','Deep work or study',90],['10:00','Break and a walk',20],['10:30','Project or chores',90],['12:30','Lunch',45],['14:00','Training or movement',60],['16:00','Errands and chores',60],['18:00','Family and friends',90],['20:00','Dinner',45],['21:30','Plan tomorrow and wind down',45],['23:00','Sleep',0]]};
 function hm2m(x){var p=String(x).split(':');return (+p[0])*60+(+p[1]);}
 function rbType(d){var k=shiftOf(d);return ({M:1,E:1,O:1})[k]?k:'O';}
 function rbList(d){return (state.rb||[]).filter(function(x){return !x.x&&x.d===d;}).sort(function(a,b){return hm2m(a.t)-hm2m(b.t);});}
-function rbAdd(d,t,n,m){state.rb=state.rb||[];var now=Date.now();state.rb.push({id:nid(state,'r'),d:d,t:t,n:n,m:m,ts:now,u:now});}
-function rbRow(x,c){return '<div class="rbr'+(c?' '+c:'')+'"><b>'+x.t+'</b><span>'+esc(x.n)+'</span><i>'+(x.m?x.m+' min':'')+'</i></div>';}
+function rbAdd(d,t,n,m,a){state.rb=state.rb||[];var now=Date.now();state.rb.push({id:nid(state,'r'),d:d,t:t,n:n,m:m,a:a?1:0,ts:now,u:now});}
+function rbRow(x,c){var dn=cntOf('rb:'+x.id,todayStr())>0;return '<button class="rbr'+(c?' '+c:'')+(dn?' done':'')+'" data-act="rbtick" data-b="'+x.id+'" role="checkbox" aria-checked="'+dn+'"><b>'+x.t+'</b><span>'+(x.a?'\u2605 ':'')+esc(x.n)+'</span><i>'+(dn?'\u2713 ':'')+(x.m?x.m+' min':'')+'</i></button>';}
+function icsRoutine(){
+  var L=rbList('O'),t=todayStr(),st=icsStamp(),ev=[];
+  if(!L.length){toast('Add routine blocks first');return;}
+  L.forEach(function(x){ev=ev.concat(['BEGIN:VEVENT','UID:lifeos-rb-'+x.id+'@lifeos','DTSTAMP:'+st,'DTSTART:'+t.replace(/-/g,'')+'T'+x.t.replace(':','')+'00','DURATION:PT'+(x.m||15)+'M','RRULE:FREQ=DAILY','SUMMARY:'+icsEsc(x.n),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(x.n),'TRIGGER:-PT5M','END:VALARM','END:VEVENT']);});
+  icsFile('lifeos-routine.ics',ev);
+}
+function rbActive(){var L=rbList('O'),A=L.filter(function(x){return x.a;});return A.length?A:L;}
+function rbStreak(){var L=rbActive();if(!L.length)return 0;var t=todayStr(),k=0;for(var i=0;i<90;i++){var d=addDays(t,-i);if(isOff(d))continue;var g=0;L.forEach(function(x){if(cntOf('rb:'+x.id,d))g++;});if(g/L.length>=0.7)k++;else if(i>0)break;}return k;}
+function rbBorn(x){var c=new Date(x.ts||0);return c.getFullYear()+'-'+pad(c.getMonth()+1)+'-'+pad(c.getDate());}
+function rbAdh(){var L=rbActive();if(!L.length)return null;var t=todayStr(),g=0,tot=0;for(var i=0;i<7;i++){var d=addDays(t,-i);L.forEach(function(x){if(d<rbBorn(x))return;tot++;if(cntOf('rb:'+x.id,d))g++;});}return tot?Math.round(g/tot*100):null;}
+function trainNudge(d){
+  if(d!==todayStr()||isOff(d)||state.workouts[d]||!state.plans.length)return '';
+  if(trainedDates(weekStart(d),d).length>=((state.targets&&+state.targets.wk)||3))return '';
+  var last={},best=null,bd='';Object.keys(state.workouts).forEach(function(k){var p=state.workouts[k].p;if(p&&(!last[p]||k>last[p]))last[p]=k;});
+  state.plans.forEach(function(p){var l=last[p.id]||'';if(!best||l<bd){best=p;bd=l;}});
+  var st=programStatus(),ago=bd?Math.round((parseD(d)-parseD(bd))/86400000):0;
+  return '<div class="panel"><h3>Training today</h3><p class="hint" style="margin:4px 0 8px">'+esc(best.n)+(bd?', last done '+ago+' day'+(ago===1?'':'s')+' ago':', not done yet')+(st&&st.isDeload?'. Deload week: keep it light.':'.')+'</p><button class="btn pri" data-act="wstartplan" data-plan="'+best.id+'">Start '+esc(best.n)+'</button></div>';
+}
 function rbToday(d){
   if(d!==todayStr())return '';
-  var sh=rbType(d),L=rbList(sh);if(!L.length)return '';
-  var n=new Date(),cur=n.getHours()*60+n.getMinutes(),idx=-1;
-  L.forEach(function(x,i){if(hm2m(x.t)<=cur)idx=i;});
+  var all=rbList('O'),L=(localStorage.getItem('lifeos.rbA')==='1'&&all.some(function(x){return x.a;}))?all.filter(function(x){return x.a;}):all;if(!L.length)return '';
+  var n=new Date(),cur=n.getHours()*60+n.getMinutes(),idx=-1,t=todayStr(),done=0;
+  L.forEach(function(x,i){if(hm2m(x.t)<=cur)idx=i;if(cntOf('rb:'+x.id,t))done++;});
   var now=idx>=0?L[idx]:null,live=!!now&&(!now.m||cur<hm2m(now.t)+now.m),nx=L[idx+1];
-  var type=RB_TYPES.filter(function(x){return x[0]===sh;})[0][1];
-  return '<div class="panel rbcard" id="rbcard"><h3>Routine</h3><div class="rbbar"><i style="width:'+Math.round((idx+1)/L.length*100)+'%"></i></div>'+
-    (live?'<p class="hint rbl">Now</p>'+rbRow(now,'now'):'')+
-    (nx?'<p class="hint rbl">Next</p>'+rbRow(nx,''):(live?'':'<p class="hint">The routine for today is finished.</p>'))+
+  return '<div class="panel rbcard" id="rbcard"><h3>Routine <span class="hint">'+done+' of '+L.length+' done'+(function(k){return k>1?' \u00B7 '+k+' day streak':'';})(rbStreak())+'</span></h3>'+(all.some(function(x){return x.a;})?'<button class="toggle'+(L!==all?' ok':'')+'" data-act="rbanchors" aria-pressed="'+(L!==all)+'">Anchors only</button>':'')+'<div class="rbbar"><i style="width:'+Math.round(done/L.length*100)+'%"></i></div>'+
+    (live?'<p class="hint rbl">Now</p>'+rbRow(now,'now')+rbLinked(now.id):'')+
+    (nx?'<p class="hint rbl">Next</p>'+rbRow(nx,'')+rbLinked(nx.id):(live?'':'<p class="hint">The routine for today is finished.</p>'))+
     '<details class="rbfull"><summary>Full day ('+L.length+' blocks)</summary>'+L.map(function(x,i){return rbRow(x,(i<idx||(i===idx&&!live))?'past':(i===idx?'now':''));}).join('')+'</details></div>';
 }
 function rbPanel(){
   var d=ui.rbd||rbType(todayStr()),L=rbList(d);
   return '<div class="panel"><h3>Day routine</h3><p class="hint" style="margin-bottom:8px">Your ordinary day as time blocks, one list per day type. Today shows what is now and what is next. Edit anything.</p>'+
-   (L.length?L.map(function(x){return '<div class="rbe"><input class="inp" type="time" data-rbt="'+x.id+'" value="'+x.t+'" aria-label="Start time"><input class="inp" data-rbn="'+x.id+'" value="'+esc(x.n)+'" aria-label="Block name"><input class="inp" type="number" min="0" max="600" step="5" data-rbm="'+x.id+'" value="'+(x.m||0)+'" aria-label="Minutes"><button class="rm" data-act="rbdel" data-b="'+x.id+'" aria-label="Remove block">\u00D7</button></div>';}).join(''):'<p class="hint" style="padding:10px 0">No blocks for this day type yet.</p>')+
+   (L.length?L.map(function(x){return '<div class="rbe ed"><input class="inp" type="time" data-rbt="'+x.id+'" value="'+x.t+'" aria-label="Start time"><input class="inp" data-rbn="'+x.id+'" value="'+esc(x.n)+'" aria-label="Block name"><input class="inp" type="number" min="0" max="600" step="5" data-rbm="'+x.id+'" value="'+(x.m||0)+'" aria-label="Minutes"><button class="rm" data-act="rbanc" data-b="'+x.id+'" aria-pressed="'+(x.a?'true':'false')+'" aria-label="Anchor block">'+(x.a?'\u2605':'\u2606')+'</button><button class="rm" data-act="rbdel" data-b="'+x.id+'" aria-label="Remove block">\u00D7</button></div>';}).join(''):'<p class="hint" style="padding:10px 0">No blocks for this day type yet.</p>')+
    '<div class="rbe"><input class="inp" type="time" id="rbT" value="09:00" aria-label="New block start time"><input class="inp" id="rbN" placeholder="New block" aria-label="New block name"><input class="inp" type="number" min="0" max="600" step="5" id="rbM" value="30" aria-label="New block minutes"><button class="btn pri" data-act="rbadd">Add</button></div>'+
-   (L.length?'':'<div class="btns" style="margin-top:10px"><button class="btn" data-act="rbstart">Load a starter routine</button>'+RB_TYPES.filter(function(x){return x[0]!==d&&rbList(x[0]).length;}).map(function(x){return '<button class="btn" data-act="rbcopy" data-k="'+x[0]+'">Copy from '+x[1]+'</button>';}).join('')+'</div>')+'</div>';
+   (L.length?'<div class="btns" style="margin-top:10px"><button class="btn sm2" data-act="rbshift" data-v="-15">All 15 min earlier</button><button class="btn sm2" data-act="rbshift" data-v="15">All 15 min later</button><button class="btn sm2 pri" data-act="icsroutine">Add to calendar with alerts (.ics)</button></div>':'<div class="btns" style="margin-top:10px"><button class="btn" data-act="rbstart">Load a starter routine</button><button class="btn" data-act="rbstart" data-k="L">Load a light routine (5 blocks)</button>'+RB_TYPES.filter(function(x){return x[0]!==d&&rbList(x[0]).length;}).map(function(x){return '<button class="btn" data-act="rbcopy" data-k="'+x[0]+'">Copy from '+x[1]+'</button>';}).join('')+'</div>')+'</div>';
 }
 
 /* ================= coach: weekly training review, plan audit, routine review ================= */
@@ -806,14 +826,16 @@ function coachPanel(){
   if(!tr.length)n.push('No sessions in the last 7 days. Start with one easy session; consistency beats intensity.');
   else if(tr.length<goal)n.push(tr.length+' of '+goal+' planned sessions. Keep the missed one short instead of skipping it.');
   else n.push('You hit your '+goal+' sessions. Consistency is the main driver of results.');
-  if(pv>0&&vol>pv*1.3)n.push('Volume jumped '+Math.round((vol/pv-1)*100)+'% on last week. Rises above 20 to 30% raise fatigue and injury risk; hold steady this week.');
+  if(pv>0&&vol>pv*1.3&&!(st&&st.week>1&&(st.week-1)%((state.program&&state.program.deload)||4)===0))n.push('Volume jumped '+Math.round((vol/pv-1)*100)+'% on last week. Rises above 20 to 30% raise fatigue and injury risk; hold steady this week.');
   if(rpe>=9)n.push('Average RPE is '+rpe.toFixed(1)+'. You train too close to failure. Keep 1 to 2 reps in reserve on most sets.');
   else if(rpe>0&&rpe<=6.5)n.push('Average RPE is '+rpe.toFixed(1)+'. There is room to add weight or reps.');
   if(st&&st.isDeload)n.push('Deload week: cut sets by about half and keep RPE at 7 or below.');
   var stall=[];state.exercises.forEach(function(ex){if(ex.t!=='lift')return;var h=exHistory(ex.id);if(h.length<4)return;var v=h.slice(-4).map(function(x){return metricOf(ex,x.sets);});if(Math.max(v[1],v[2],v[3])<=v[0])stall.push(ex.n);});
   if(stall.length)n.push('No progress for 3 sessions: '+stall.slice(0,3).join(', ')+'. Try a new rep range, one extra set, or a deload.');
+  var ra=rbAdh();if(ra!==null)n.push('Routine: '+ra+'% of your blocks were done in the last 7 days.'+(ra<50?' That is low. Cut the routine to 5 to 7 anchors you can keep, then add back.':(ra>=80?' Strong consistency.':'')));
   var g=groupSets(a,t),chips=Object.keys(VOL).map(function(k){var r=VOL[k],c=g[k]||0;return '<span class="tag">'+GRP[k][1]+' '+c+' \u00B7 '+(c<r[0]?'low':(c<r[1]?'maintain':(c<=r[2]?'growth zone':'high')))+'</span>';}).join(' ');
-  return '<div class="panel" style="margin-top:12px"><h3>Coach review</h3><p class="hint">Last 7 days</p><div class="kpis"><div class="kpi"><b>'+tr.length+'/'+goal+'</b><span>Sessions</span></div><div class="kpi"><b>'+Math.round(vol).toLocaleString('en-US')+'</b><span>Volume (kg)</span></div><div class="kpi"><b>'+(rpe?rpe.toFixed(1):'\u2014')+'</b><span>Avg RPE</span></div></div><ul class="coach">'+n.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p class="hint" style="margin-top:10px">Hard sets per muscle. Guide: 10 to 20 a week for growth.</p><div class="btns" style="margin-top:6px">'+chips+'</div></div>';
+  var wv=[3,2,1,0].map(function(k){var v=0;trainedDates(addDays(t,-7*k-6),addDays(t,-7*k)).forEach(function(d){v+=sessionVolume(state.workouts[d]);});return v;}),wm=Math.max.apply(null,wv.concat([1])),wb='<div class="wkbars">'+wv.map(function(v,i){return '<div><i style="height:'+Math.max(2,Math.round(v/wm*44))+'px"></i><span>'+(i===3?'Now':'W-'+(3-i))+'</span></div>';}).join('')+'</div>';
+  return '<div class="panel" style="margin-top:12px"><h3>Coach review</h3><p class="hint">Last 7 days</p><div class="kpis"><div class="kpi"><b>'+tr.length+'/'+goal+'</b><span>Sessions</span></div><div class="kpi"><b>'+Math.round(vol).toLocaleString('en-US')+'</b><span>Volume (kg)</span></div><div class="kpi"><b>'+(rpe?rpe.toFixed(1):'\u2014')+'</b><span>Avg RPE</span></div></div><ul class="coach">'+n.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p class="hint" style="margin-top:10px">Volume per week</p>'+wb+'<p class="hint" style="margin-top:10px">Hard sets per muscle. Guide: 10 to 20 a week for growth.</p><div class="btns" style="margin-top:6px">'+chips+'</div></div>';
 }
 function planAudit(){
   if(!state.plans.length)return '';
@@ -830,6 +852,8 @@ function rbReviewPanel(){
   var d=ui.rbd||rbType(todayStr()),L=rbList(d);if(!L.length)return '';
   var n=[],SL=/sleep|نوم/i,tip='Keep your wake time within about an hour every day, weekends included, and get daylight early.';
   L.forEach(function(x,i){var nx=L[i+1];if(!nx)return;if(x.m&&hm2m(x.t)+x.m>hm2m(nx.t))n.push('"'+x.n+'" overlaps "'+nx.n+'".');if(!SL.test(x.n)&&hm2m(nx.t)-hm2m(x.t)-(x.m||0)>240)n.push('Long unplanned stretch after "'+x.n+'". Add a meal, break or buffer.');});
+  L.map(function(x){var c=0,tot=0;for(var i=1;i<=14;i++){var d=addDays(todayStr(),-i);if(isOff(d)||d<rbBorn(x))continue;tot++;if(cntOf('rb:'+x.id,d))c++;}return {x:x,r:tot?c/tot:1,c:c,tot:tot};}).filter(function(o){return o.tot>=5&&o.r<0.4;}).sort(function(a,b){return a.r-b.r;}).slice(0,2).forEach(function(o){n.push('"'+o.x.n+'" was done on only '+o.c+' of '+o.tot+' days. Move it, shorten it, or drop it.');});
+  var na=L.filter(function(x){return x.a;}).length;if(!na)n.push('Mark 3 to 5 blocks as anchors (the star). They are the ones you keep even on a bad day.');else if(na>7)n.push('Too many anchors ('+na+'). Keep 3 to 7.');
   var sl=L.filter(function(x){return SL.test(x.n);})[0],w=L.filter(function(x){return x!==sl;})[0];
   if(!sl)n.push('No sleep block. Schedule sleep first and build the day around it.');
   else if(w){var h=((hm2m(w.t)-hm2m(sl.t))+1440)%1440/60;if(h<7)n.push('Sleep window is '+h.toFixed(1)+' h. Aim for 7 to 9.');}
@@ -838,6 +862,144 @@ function rbReviewPanel(){
   return '<div class="panel"><details class="hist"><summary>Review this routine</summary><ul class="coach">'+(n.length?n:['Balanced: no overlaps, a protected sleep window, meals and movement.']).concat([tip]).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></details></div>';
 }
 
+/* ================= language: Arabic / English ================= */
+var LANG=(function(){try{var v=localStorage.getItem('lifeos.lang');if(v)return v;}catch(e){}return /^ar/i.test(navigator.language||'')?'ar':'en';})();
+var AR={'Life OS':'لايف أو إس','Today':'اليوم','Train':'التمرين','Focus':'التركيز','Progress':'التقدّم','Life':'الحياة','Settings':'الإعدادات','Main navigation':'التنقل الرئيسي','Plan':'الخطة','Stats':'الإحصائيات','Notes':'ملاحظات','Money':'المال','Study':'الدراسة','Goals':'الأهداف','Tasks':'المهام','Add':'إضافة','Edit':'تعديل','Delete':'حذف','Remove':'إزالة','Open':'فتح','Start':'ابدأ','Reset':'إعادة','Skip':'تخطّي','Undo':'تراجع','Save':'حفظ','Now':'الآن','Next':'التالي','Tomorrow':'بكرة','Calendar':'التقويم','Language':'اللغة','Saved on this device only':'محفوظ على هذا الجهاز فقط','Up next in Morning':'التالي في الصباح','Nothing waiting. Add what is on your mind below.':'مفيش حاجة مستنية. اكتب اللي في بالك تحت.','New task':'مهمة جديدة','Top 3 priorities':'أهم 3 أولويات','Plan tomorrow':'خطّط لبكرة','Pause day':'إيقاف اليوم','Paused (sick/leave)':'اليوم موقوف (مرض/إجازة)','Minimum day':'اليوم الأدنى','Expand all':'عرض الكل','Weekly habits':'عادات أسبوعية','Monthly habits':'عادات شهرية','Quarterly habits':'عادات ربع سنوية','Gratitude':'الامتنان','Daily reflection':'تأمّل يومي','Previous day':'اليوم السابق','Next day':'اليوم التالي','Quick capture':'تسجيل سريع','Guided routine':'روتين موجّه','Start a workout':'ابدأ تمرين','Empty workout':'تمرين فاضي','Start guided routine':'ابدأ الروتين الموجّه','See all stretches':'كل تمارين الإطالة','Training today':'تمرين النهارده','Workout':'تمرين','Stretch':'إطالة','Body':'الجسم','Plans':'الخطط','Your plans':'خططك','New plan':'خطة جديدة','Start today':'ابدأ النهارده','Plan audit':'مراجعة الخطة','Exercise library':'مكتبة التمارين','Add exercise':'إضافة تمرين','Exercise name':'اسم التمرين','Muscle group':'العضلة','Type':'النوع','Weights':'أوزان','Bodyweight':'وزن الجسم','Timed':'بالوقت','Delete exercise':'حذف التمرين','12-week program':'برنامج 12 أسبوع','Start date':'تاريخ البداية','Total weeks':'عدد الأسابيع','Deload every':'تخفيف كل','Fitness testing':'اختبارات اللياقة','Exercise progress':'تقدّم التمارين','Recent sessions':'آخر الجلسات','Workouts per week':'تمارين في الأسبوع','Weekly volume (kg)':'الحجم الأسبوعي (كجم)','Sets per muscle group':'السيتات لكل عضلة','Chest':'الصدر','Shoulders':'الكتف','Back':'الظهر','Biceps':'الباي','Triceps':'التراي','Legs':'الرجل','Core':'البطن','Cardio':'كارديو','History':'السجل','Coach review':'مراجعة المدرّب','Last 7 days':'آخر 7 أيام','Sessions':'الجلسات','Volume (kg)':'الحجم (كجم)','Avg RPE':'متوسط الجهد','Volume per week':'الحجم أسبوعياً','Hard sets per muscle. Guide: 10 to 20 a week for growth.':'السيتات الشاقة لكل عضلة. المرشد: من 10 إلى 20 في الأسبوع للتضخيم.','Weekly sets if each plan runs once a week. Multiply for plans you repeat.':'السيتات الأسبوعية لو كل خطة بتتعمل مرة في الأسبوع. اضرب في عدد التكرار.','Balanced: legs, push and pull are all covered.':'متوازنة: الرجل والدفع والسحب كلهم موجودين.','Sleep':'النوم','Weight trend':'منحنى الوزن','Body weight':'وزن الجسم','Calories':'السعرات','Protein':'البروتين','(kg)':'(كجم)','(hours)':'(ساعات)','Focus 25 min':'تركيز 25 دقيقة','Short break 5 min':'راحة قصيرة 5 دقايق','Long break 15 min':'راحة طويلة 15 دقيقة','Working on':'بشتغل على','Sessions today':'جلسات النهارده','Focus today':'تركيز النهارده','What are you focusing on?':'بتركّز على إيه؟','Overview':'نظرة عامة','Month grid':'شبكة الشهر','Reviews':'المراجعات','This week':'الأسبوع ده','This month':'الشهر ده','This quarter':'الربع ده','This year':'السنة دي','Minimum-day streak':'سلسلة اليوم الأدنى','Longest streak':'أطول سلسلة','Insights':'ملاحظات','Last 30 days':'آخر 30 يوم','Running streaks':'السلاسل الجارية','No streaks yet.':'مفيش سلاسل لسه.','Wheel of life':'عجلة الحياة','Monthly':'شهري','Quarterly':'ربع سنوي','Yearly':'سنوي','Daily completion':'الإنجاز اليومي','Add goal':'إضافة هدف','No open tasks.':'مفيش مهام مفتوحة.','Add a task':'إضافة مهمة','Personal rules':'قواعد شخصية','Rule of the day':'قاعدة اليوم','Add a rule':'إضافة قاعدة','New rule':'قاعدة جديدة','Move up':'فوق','On a bad day, do these and the day still counts.':'في اليوم الصعب، اعمل دول واليوم يتحسب.','Day routine':'روتين اليوم','Daily routine':'الروتين اليومي','Routine':'الروتين','Review this routine':'راجع الروتين','Load a starter routine':'حمّل روتين جاهز','Load a light routine (5 blocks)':'حمّل روتين خفيف (5 بلوكات)','No blocks for this day type yet.':'مفيش بلوكات لسه.','New block':'بلوك جديد','New block name':'اسم البلوك','New block start time':'وقت بداية البلوك','New block minutes':'دقايق البلوك','Start time':'وقت البداية','Block name':'اسم البلوك','Minutes':'الدقايق','Remove block':'إزالة البلوك','Anchor block':'بلوك أساسي','Anchors only':'الأساسي فقط','The routine for today is finished.':'روتين النهارده خلص.','All 15 min earlier':'كله أبكر 15 دقيقة','All 15 min later':'كله أتأخر 15 دقيقة','Add to calendar with alerts (.ics)':'أضف للتقويم مع تنبيهات (.ics)','Export 30 days of reminders (.ics)':'صدّر تذكيرات 30 يوم (.ics)','Reminder time':'وقت التذكير','Notifications':'الإشعارات','Reminders':'التذكيرات','Move to tomorrow':'انقل لبكرة','Add to calendar':'أضف للتقويم','Task deleted':'اتمسحت المهمة','Block removed':'اتشال البلوك','Moved to tomorrow':'اتنقلت لبكرة','General':'عام','Habits':'العادات','Data':'البيانات','Targets':'الأهداف الرقمية','Timers':'المؤقتات','Sound':'الصوت','Appearance and region':'المظهر والمنطقة','System':'حسب الجهاز','Light':'فاتح','Dark':'داكن','Theme':'المظهر','Week starts on':'الأسبوع يبدأ يوم','Currency label':'العملة','Calories per day (kcal)':'السعرات يومياً (سعر)','Protein per day (g)':'البروتين يومياً (جم)','Sleep target (hours)':'هدف النوم (ساعات)','Goal weight (kg)':'الوزن المستهدف (كجم)','Focus (min)':'التركيز (دقيقة)','Short break (min)':'راحة قصيرة (دقيقة)','Long break (min)':'راحة طويلة (دقيقة)','Sat':'سبت','Sun':'أحد','Mon':'اثنين','Tue':'تلات','Wed':'أربع','Thu':'خميس','Fri':'جمعة','Wake up, water, daylight':'صحيان، مية، ضوء النهار','Breakfast':'فطار','Work':'شغل','Walk and decompress':'مشي وفك ضغط','Training or movement':'تمرين أو حركة','Movement or training':'حركة أو تمرين','Dinner':'عشا','Family, friends or study':'عيلة وأصحاب أو مذاكرة','Plan tomorrow and wind down':'تخطيط بكرة وتهدئة','Deep work or study':'شغل عميق أو مذاكرة','Break and a walk':'راحة ومشي','Project or chores':'مشروع أو شغل البيت','Lunch':'غدا','Errands and chores':'مشاوير وشغل البيت','Family and friends':'عيلة وأصحاب','Dinner and decompress':'عشا وفك ضغط','Study or project':'مذاكرة أو مشروع','Wind down and plan tomorrow':'تهدئة وتخطيط بكرة','Life OS: check off your essentials':'لايف أو إس: خلّص أساسياتك','☆ Important':'☆ مهم','★ Important':'★ مهم','No repeat':'من غير تكرار','Daily':'يومي','Weekly':'أسبوعي','Estimate':'تقدير','Repeat':'تكرار','Time estimate':'تقدير الوقت','Task review':'مراجعة المهام','Daily Board':'لوحة اليوم','Top 3':'أهم 3','Overdue':'متأخرة','Due Today':'مستحقة اليوم','Undated':'بدون تاريخ','Done Today':'تم اليوم','Daily Task Review':'مراجعة المهام اليومية','Start new day':'ابدأ يوم جديد','Move all overdue to tomorrow':'انقل كل المتأخر لبكرة','Moved overdue to tomorrow':'اتنقل المتأخر لبكرة','Link to block':'اربط ببلوك','Start focus':'ابدأ تركيز','Subtasks':'مهام فرعية','Add subtask':'أضف مهمة فرعية','Lower priority':'خفّض الأولوية','Postpone to tomorrow':'أجّل لبكرة','All':'الكل','Important':'مهم','Recurring':'متكرر','Preview':'معاينة','Task':'مهمة','Note':'ملاحظة','Most postponed':'الأكثر تأجيلاً','Top streaks':'أعلى السلاسل','Tags':'وسوم','1 h':'ساعة','★ Important':'★ مهم','Recurring tasks':'المهام المتكررة','Tasks that come back by themselves. Finish one and the next date is set for you.':'مهام بترجع لوحدها. لما تخلّص واحدة بيتحدد ميعادها الجاي تلقائياً.','Load starter tasks':'حمّل مهام جاهزة','Add a daily task':'أضف مهمة يومية','Add a weekly task':'أضف مهمة أسبوعية','Add a monthly task':'أضف مهمة شهرية','Add a yearly task':'أضف مهمة سنوية','Check calendar and messages':'راجع التقويم والرسايل','Tidy up for 10 minutes':'رتّب 10 دقايق','Review tomorrow tasks':'راجع مهام بكرة','Weekly review and plan next week':'مراجعة الأسبوع وتخطيط الأسبوع الجاي','Meal prep':'تحضير الأكل','Laundry':'غسيل الهدوم','Call family':'اتصل بالأهل','Quick budget check':'مراجعة سريعة للميزانية','Pay bills':'ادفع الفواتير','Review monthly budget':'راجع ميزانية الشهر','Back up phone and files':'نسخة احتياطية للموبايل والملفات','Deep clean one room':'تنظيف عميق لأوضة','Review goals progress':'راجع تقدّم الأهداف','Annual review and yearly goals':'مراجعة السنة وأهداف السنة الجاية','Medical and dental check-up':'كشف طبي وأسنان','Renew documents and subscriptions':'جدّد الأوراق والاشتراكات','Review insurance':'راجع التأمين','Tax and paperwork':'الضرايب والورق','Change important passwords':'غيّر الباسوردات المهمة','Write it the way you would say it: a verb, a day, done. Dates like tomorrow, Saturday, بكرة and السبت are understood.':'اكتبها زي ما بتقولها: فعل ويوم وخلاص. بيفهم تواريخ زي tomorrow وSaturday وبكرة والسبت. وتقدر تضيف: ! للمهم، وكل يوم أو كل أسبوع أو كل شهر للتكرار، و30 دقيقة أو ساعة للمدة.','Suggested from the free gaps in your routine. Important tasks come first.':'مقترح من الفراغات في روتينك. المهام المهمة الأول.','Your task list is healthy: nothing overdue, nothing stuck.':'قايمة مهامك سليمة: مفيش متأخر ومفيش عالق.',};
+var ARG={chest:'الصدر',shoulders:'الكتف',back:'الظهر',legs:'الرجل',biceps:'الباي',triceps:'التراي'},ARS={low:'قليل',maintain:'صيانة','growth zone':'منطقة نمو',high:'عالي'},GR='(Chest|Shoulders|Back|Legs|Biceps|Triceps)';
+var ARP=[[/^(\d+) of (\d+) done(?: · (\d+) day streak)?$/,function(m){return m[1]+' من '+m[2]+' تم'+(m[3]?' · سلسلة '+m[3]+' يوم':'');}],[/^(\d+) of (\d+) done in this section$/,function(m){return m[1]+' من '+m[2]+' تم في القسم ده';}],[/^(\d+) min$/,function(m){return m[1]+' دقيقة';}],[/^Full day \((\d+) blocks\)$/,function(m){return 'اليوم كامل ('+m[1]+' بلوكات)';}],[/^Mark (.+) done$/,function(m){return 'تحديد "'+m[1]+'" كمنجز';}],[new RegExp('^'+GR+' (\\d+) · (low|maintain|growth zone|high)$'),function(m){return ARG[m[1].toLowerCase()]+' '+m[2]+' · '+ARS[m[3]];}],
+[/^No sessions in the last 7 days\./,function(){return 'مفيش جلسات آخر 7 أيام. ابدأ بجلسة خفيفة؛ الاستمرارية أهم من الشدة.';}],[/^(\d+) of (\d+) planned sessions\./,function(m){return m[1]+' من '+m[2]+' جلسات مخططة. اعمل الجلسة الفايتة قصيرة بدل ما تتخطاها.';}],[/^You hit your (\d+) sessions\./,function(m){return 'حققت '+m[1]+' جلسات. الاستمرارية هي أهم عامل في النتيجة.';}],[/^Volume jumped (\d+)% on last week\./,function(m){return 'حجم التمرين زاد '+m[1]+'% عن الأسبوع اللي فات. الزيادة فوق 20 لـ30% بتزوّد الإرهاق وخطر الإصابة؛ ثبّت الحجم الأسبوع ده.';}],[/^Average RPE is ([\d.]+)\. You train too close to failure/,function(m){return 'متوسط الجهد '+m[1]+'. بتتمرن قريب جداً من الفشل. سيب 1 لـ2 تكرار احتياطي في أغلب السيتات.';}],[/^Average RPE is ([\d.]+)\. There is room/,function(m){return 'متوسط الجهد '+m[1]+'. فيه مجال تزوّد وزن أو تكرارات.';}],[/^Deload week:/,function(){return 'أسبوع تخفيف: قلّل السيتات للنص تقريباً وخلي الجهد 7 أو أقل.';}],[/^No progress for 3 sessions: (.+)\. Try/,function(m){return 'مفيش تقدّم من 3 جلسات: '+m[1]+'. جرّب نطاق تكرارات جديد أو سيت زيادة أو أسبوع تخفيف.';}],[/^Routine: (\d+)% of your blocks were done in the last 7 days\.( That is low| Strong)?/,function(m){return 'الروتين: خلّصت '+m[1]+'% من البلوكات آخر 7 أيام.'+(m[2]===' That is low'?' ده قليل. قلّل الروتين لـ5 لـ7 بلوكات أساسية تقدر تلتزم بيها وبعدين زوّد.':(m[2]?' التزام ممتاز.':''));}],
+[/^No leg work in your plans/,function(){return 'مفيش شغل رجل في خططك. الرجل أكبر مجموعة عضلية؛ ضيف سكوات أو لانجز أو رومانيان.';}],[/^Pulling \((\d+) sets\) is well below pushing \((\d+) sets\)/,function(m){return 'السحب ('+m[1]+' سيت) أقل بكتير من الدفع ('+m[2]+' سيت). ضيف تجديف أو سحب علوي لحماية الكتف والقوام.';}],[new RegExp('^'+GR+': only (\\d+) planned sets'),function(m){return ARG[m[1].toLowerCase()]+': '+m[2]+' سيت مخطط بس. زوّد شوية لو هدفك التضخيم.';}],[new RegExp('^'+GR+': (\\d+) planned sets is high'),function(m){return ARG[m[1].toLowerCase()]+': '+m[2]+' سيت مخطط عالي. راقب التعافي.';}],[/^Long sessions: (.+)\. Past about 24/,function(m){return 'جلسات طويلة: '+m[1]+'. فوق 24 سيت شاق الجودة غالباً بتقل.';}],
+[/^"(.+)" overlaps "(.+)"\.$/,function(m){return '"'+m[1]+'" بيتداخل مع "'+m[2]+'".';}],[/^Long unplanned stretch after "(.+)"/,function(m){return 'فترة طويلة من غير تخطيط بعد "'+m[1]+'". ضيف وجبة أو راحة أو وقت فاصل.';}],[/^No sleep block\./,function(){return 'مفيش بلوك نوم. حدد النوم الأول وابنِ اليوم حواليه.';}],[/^Sleep window is ([\d.]+) h/,function(m){return 'نافذة النوم '+m[1]+' ساعة. استهدف من 7 لـ9.';}],[/^No meal blocks\./,function(){return 'مفيش بلوكات وجبات. مواعيد الأكل المنتظمة بتثبّت طاقتك ونومك.';}],[/^No movement block\./,function(){return 'مفيش بلوك حركة. حتى مشي 20 دقيقة بيفرق.';}],[/^Balanced: no overlaps/,function(){return 'متوازن: مفيش تداخل، ونافذة نوم محمية، ووجبات وحركة.';}],[/^Keep your wake time within about an hour/,function(){return 'ثبّت ميعاد صحيانك في حدود ساعة كل يوم حتى في الإجازة، وخد ضوء النهار بدري.';}],[/^"(.+)" was done on only (\d+) of (\d+) days/,function(m){return '"'+m[1]+'" اتعمل '+m[2]+' يوم بس من '+m[3]+'. انقله أو قصّره أو شيله.';}],[/^Mark 3 to 5 blocks as anchors/,function(){return 'علّم من 3 لـ5 بلوكات كأساسية (النجمة). دول اللي بتحافظ عليهم حتى في اليوم الصعب.';}],[/^Too many anchors \((\d+)\)/,function(m){return 'بلوكات أساسية كتير ('+m[1]+'). خليها من 3 لـ7.';}],[/^Done today: (\d+)$/,function(m){return 'تم النهارده: '+m[1];}],[/^Overdue: (\d+)$/,function(m){return 'متأخرة: '+m[1];}],[/^Recurring due today: (\d+)$/,function(m){return 'متكررة مستحقة النهارده: '+m[1];}],[/^Last 30 days: (\d+) done, about ([\d.]+) a day$/,function(m){return 'آخر 30 يوم: '+m[1]+' منجزة، بمعدل '+m[2]+' يومياً';}],[/^Subtasks \((\d+)\)$/,function(m){return 'مهام فرعية ('+m[1]+')';}],[/^(\d+) open$/,function(m){return m[1]+' مفتوحة';}],[/^Done: (.+)$/,function(m){return 'تم: '+m[1];}],[/^(Daily|Weekly|Monthly|Yearly) \((\d+)\)$/,function(m){return ({Daily:'يومي',Weekly:'أسبوعي',Monthly:'شهري',Yearly:'سنوي'})[m[1]]+' ('+m[2]+')';}],[/^(Overdue|Today|Upcoming|No date) \((\d+)\)$/,function(m){return ({Overdue:'متأخرة',Today:'النهارده',Upcoming:'جاية','No date':'من غير تاريخ'})[m[1]]+' ('+m[2]+')';}],[/^Done\. Next: (\S+)(?: · streak (\d+))?$/,function(m){return 'تم. الجاية: '+m[1]+(m[2]?' · سلسلة '+m[2]:'');}],[/^postponed (\d+)×$/,function(m){return 'اتأجلت '+m[1]+' مرات';}],[/^Plan my day \((\d+) tasks fit\)$/,function(m){return 'خطّط يومي ('+m[1]+' مهام تناسب)';}],[/^(\d+) overdue\./,function(m){return m[1]+' متأخرة. اعمل واحدة دلوقتي، وادّي الباقي تاريخ حقيقي، وامسح اللي مبقاش مهم.';}],[/^Stuck: (.+)\. Break/,function(m){return 'عالقة: '+m[1]+'. قسّم كل واحدة لخطوة أولى 10 دقايق أو امسحها.';}],[/^(\d+) tasks have had no date/,function(m){return m[1]+' مهام من غير تاريخ لأكتر من أسبوعين. حدد لكل واحدة ميعاد أو امسحها.';}],[/^(\d+) important tasks are due now/,function(m){return m[1]+' مهام مهمة مستحقة دلوقتي. اختار أهم 3؛ مش كلها مهمة بنفس القدر.';}],[/^About (\d+) hours of estimated work/,function(m){return 'حوالي '+m[1]+' ساعات شغل مقدّر مستحقة النهارده. كن واقعي وانقل بعضها لبكرة.';}],[/^You completed (\d+) tasks? in the last 7 days/,function(m){return 'خلّصت '+m[1]+' مهام آخر 7 أيام.';}],];
+function trAr(t){var k=t.replace(/\s+/g,' ').trim();if(!k)return t;var r=AR[k];if(r===undefined)for(var i=0;i<ARP.length;i++){var m=ARP[i][0].exec(k);if(m){r=ARP[i][1](m);break;}}if(r===undefined)return t;return t.match(/^\s*/)[0]+r+t.match(/\s*$/)[0];}
+function i18n(n){
+  var skip=/^(SCRIPT|STYLE|TEXTAREA)$/;
+  if(n.nodeType===3){if(n.parentNode&&!skip.test(n.parentNode.nodeName)){var v=trAr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}return;}
+  if(n.nodeType!==1||skip.test(n.nodeName))return;
+  ['aria-label','placeholder','title'].forEach(function(a){var v=n.getAttribute(a);if(v){var r=trAr(v);if(r!==v)n.setAttribute(a,r);}});
+  for(var c=n.firstChild;c;c=c.nextSibling)i18n(c);
+}
+function langPanel(){return '<div class="panel"><h3>Language</h3><div class="btns"><button class="toggle'+(LANG==='en'?' ok':'')+'" data-act="lang" data-v="en" aria-pressed="'+(LANG==='en')+'">English</button><button class="toggle'+(LANG==='ar'?' ok':'')+'" data-act="lang" data-v="ar" aria-pressed="'+(LANG==='ar')+'">العربية</button></div></div>';}
+
+/* ================= tasks: priority, repeat, estimate, review, day plan ================= */
+function taskExtras(s){
+  var o={t:s},m;
+  if(/(^|\s)(important|urgent|مهم|عاجل)[!\uFF01]*(?=\s|$)|(^|\s)[!\uFF01]+(?=\s|$)|[^\s!\uFF01][!\uFF01]+$/i.test(s)){o.p=1;s=s.replace(/(^|\s)(important|urgent|مهم|عاجل)[!\uFF01]*(?=\s|$)/ig,' ').replace(/(^|\s)[!\uFF01]+(?=\s|$)/g,' ').replace(/[!\uFF01]+$/,'');}
+  var tg=[];s=s.replace(/(^|\s)#([\w\u0600-\u06FF]{1,20})(?=\s|$)/g,function(a,b,c){if(tg.length<5)tg.push(c);return ' ';});if(tg.length)o.tg=tg;
+  if(m=/(^|\s)@([\w\u0600-\u06FF]{1,30})(?=\s|$)/.exec(s)){var bl=rbList('O').filter(function(x){return x.n.toLowerCase().indexOf(m[2].toLowerCase())>=0;})[0];if(bl){o.bk=bl.id;s=s.replace(m[0],' ');}}
+  if(m=/(^|\s)(every day|daily|كل يوم)(?=\s|$)/i.exec(s)){o.r='d';if(/every|كل/i.test(m[2]))s=s.replace(m[0],' ');}
+  else if(m=/(^|\s)(every week|weekly|كل اسبوع|كل أسبوع)(?=\s|$)/i.exec(s)){o.r='w';if(/every|كل/i.test(m[2]))s=s.replace(m[0],' ');}
+  else if(m=/(^|\s)(every year|yearly|annually|كل سنة|كل عام)(?=\s|$)/i.exec(s)){o.r='y';if(/every|كل/i.test(m[2]))s=s.replace(m[0],' ');}
+  else if(m=/(^|\s)(every month|monthly|كل شهر)(?=\s|$)/i.exec(s)){o.r='m';if(/every|كل/i.test(m[2]))s=s.replace(m[0],' ');}
+  if(m=/(^|\s)(\d{1,3})\s?(min|mins|دقيقة|دقايق)(?=\s|$)/i.exec(s)){o.e=+m[2];s=s.replace(m[0],' ');}
+  else if(m=/(^|\s)(\d(?:\.\d)?)\s?(h|hr|hrs|hour|hours|ساعة|ساعات)(?=\s|$)/i.exec(s)){o.e=Math.round(parseFloat(m[2])*60);s=s.replace(m[0],' ');}
+  s=s.replace(/\s+/g,' ').trim();if(s)o.t=s;return o;
+}
+function addMonthStr(d){var p=d.split('-'),y=+p[0],m=+p[1],dd=+p[2],last=new Date(y,m+1,0).getDate(),x=new Date(y,m,Math.min(dd,last));return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());}
+function taskReview(){
+  var t=todayStr(),op=tasksOpen(),n=[],DAY=864e5,
+   ov=op.filter(function(x){return x.due&&x.due<t;}),
+   st=op.filter(function(x){return (x.pc||0)>=3||(x.due&&x.due<addDays(t,-7));}),
+   old=op.filter(function(x){return !x.due&&Date.now()-(x.ts||0)>14*DAY;}),
+   imp=op.filter(function(x){return x.p&&(!x.due||x.due<=t);}),
+   wk=(state.tasks||[]).filter(function(x){return !x.x&&x.done&&Date.now()-(x.u||0)<7*DAY;}).length,mins=0;
+  tasksDueBy(t).forEach(function(x){mins+=x.e||0;});
+  if(!op.length&&!wk)return '';
+  if(ov.length)n.push(ov.length+' overdue. Do one now, give the rest a real date, and delete what no longer matters.');
+  if(st.length)n.push('Stuck: '+st.slice(0,3).map(function(x){return x.t.slice(0,30);}).join(', ')+'. Break each into a 10 minute first step, or delete it.');
+  if(old.length)n.push(old.length+' tasks have had no date for over 2 weeks. Schedule each one or delete it.');
+  if(imp.length>3)n.push(imp.length+' important tasks are due now. Pick the 3 that matter most; they cannot all be equally important.');
+  if(mins>360)n.push('About '+Math.round(mins/60)+' hours of estimated work is due today. Be realistic and move some to tomorrow.');
+  if(wk)n.push('You completed '+wk+' task'+(wk===1?'':'s')+' in the last 7 days.');
+  if(!n.length)n.push('Your task list is healthy: nothing overdue, nothing stuck.');
+  return '<div class="panel"><h3>Task review</h3><ul class="coach">'+n.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+}
+function dayPlan(d){
+  if(d!==todayStr())return '';
+  var L=rbList('O');if(L.length<2)return '';
+  var n=new Date(),cur=n.getHours()*60+n.getMinutes(),sl=L.filter(function(x){return /sleep|نوم/i.test(x.n);})[0],end=sl?hm2m(sl.t):1440,gaps=[],rows=[];
+  L.forEach(function(x,i){var nx=L[i+1],a=Math.max(hm2m(x.t)+(x.m||0),cur),b=Math.min(nx?hm2m(nx.t):end,end);if(b-a>=25)gaps.push([a,b]);});
+  var T=tasksDueBy(d).concat(tasksUndated()).sort(function(a,b){return (b.p||0)-(a.p||0);}).slice(0,8);
+  T.forEach(function(x){var need=x.e||30;for(var i=0;i<gaps.length;i++){var g=gaps[i];if(g[1]-g[0]>=need){rows.push([g[0],need,x]);g[0]+=need+5;return;}}});
+  if(!rows.length)return '';
+  rows.sort(function(a,b){return a[0]-b[0];});
+  return '<div class="panel"><details class="rbfull"><summary>Plan my day ('+rows.length+' tasks fit)</summary>'+rows.map(function(r){return '<div class="rbr"><b>'+pad(Math.floor(r[0]/60))+':'+pad(r[0]%60)+'</b><span>'+(r[2].p?'\u2605 ':'')+esc(r[2].t)+'</span><i>'+r[1]+' min</i></div>';}).join('')+'<p class="hint">Suggested from the free gaps in your routine. Important tasks come first.</p></details></div>';
+}
+
+/* ================= recurring tasks by period: daily, weekly, monthly, yearly ================= */
+var RC_P=[['d','Daily'],['w','Weekly'],['m','Monthly'],['y','Yearly']];
+var RC_START={d:[['Check calendar and messages',10],['Tidy up for 10 minutes',10],['Review tomorrow tasks',5]],w:[['Weekly review and plan next week',30],['Meal prep',60],['Laundry',45],['Call family',20],['Quick budget check',15]],m:[['Pay bills',20],['Review monthly budget',30],['Back up phone and files',20],['Deep clean one room',45],['Review goals progress',20]],y:[['Annual review and yearly goals',120],['Medical and dental check-up',60],['Renew documents and subscriptions',30],['Review insurance',30],['Tax and paperwork',120],['Change important passwords',30]]};
+function addYearStr(d){var p=d.split('-'),y=+p[0]+1,m=+p[1],dd=+p[2],last=new Date(y,m,0).getDate();return y+'-'+pad(m)+'-'+pad(Math.min(dd,last));}
+function recurPanel(){
+  var t=todayStr(),all=(state.tasks||[]).filter(function(x){return !x.x&&!x.done&&x.r;});
+  var h='<div class="panel"><h3>Recurring tasks</h3><p class="hint" style="margin-bottom:6px">Tasks that come back by themselves. Finish one and the next date is set for you.</p>';
+  RC_P.forEach(function(p){
+    var L=all.filter(function(x){return x.r===p[0];}).sort(function(a,b){return (a.due||'')<(b.due||'')?-1:1;}),lc=p[1].toLowerCase();
+    h+='<h4 style="margin:12px 0 2px;font-size:14px;color:var(--muted)">'+p[1]+' ('+L.length+')</h4>'+L.map(function(x){var lab=dueLabel(x.due,t);return '<div class="trow"><span class="itx">'+(x.p?'\u2605 ':'')+esc(x.t)+'</span>'+(lab?'<span class="tdue'+(x.due&&x.due<t?' over':'')+'">'+esc(lab)+'</span>':'')+'<button class="sm" data-act="tdel" data-t="'+x.id+'" aria-label="Delete task">Delete</button></div>';}).join('')+
+    '<div class="tadd"><input class="inp" id="rcIn_'+p[0]+'" placeholder="Add a '+lc+' task" aria-label="Add a '+lc+' task"><button class="btn sm2 pri" data-act="rcadd" data-p="'+p[0]+'">Add</button>'+(L.length?'':'<button class="btn sm2" data-act="rcstart" data-p="'+p[0]+'">Load starter tasks</button>')+'</div>';
+  });
+  return h+'</div>';
+}
+
+/* ================= daily task engine: recurrence, streaks, smart parsing ================= */
+var TASK_PER={d:864e5,w:7*864e5,m:31*864e5,y:366*864e5};
+function taskNext(tk){var bs=tk.due&&tk.due>todayStr()?tk.due:todayStr();return tk.r==='d'?addDays(bs,1):(tk.r==='w'?addDays(bs,7):(tk.r==='m'?addMonthStr(bs):addYearStr(bs)));}
+function taskRecCalc(tk){var now=Date.now(),per=TASK_PER[tk.r]||864e5,gap=tk.da?now-tk.da:Infinity,sk=gap<=per*1.5?(gap>=per*0.5?(tk.sk||0)+1:(tk.sk||1)):1;return {due:taskNext(tk),sk:sk};}
+function taskDoneRec(tk){var c=taskRecCalc(tk),now=Date.now();tk.sk=c.sk;tk.bsk=Math.max(tk.bsk||0,c.sk);tk.da=now;tk.dn=(tk.dn||[]).concat([todayStr()]).slice(-60);tk.due=c.due;tk.pc=0;if(tk.sub)tk.sub.forEach(function(q){q.d=0;});tk.u=now;}
+function capParse(text){
+  var pc=parseCapture(text,todayStr()),o={kind:pc.kind,title:pc.title,due:pc.due||''};
+  if(pc.kind==='task'){var ex=taskExtras(pc.title);o.title=ex.t;['p','r','e','tg','bk'].forEach(function(k){if(ex[k])o[k]=ex[k];});}
+  return o;
+}
+
+/* ================= Daily Board, subtasks, block links, review, stats ================= */
+function tdStr(ms){var c=new Date(ms);return c.getFullYear()+'-'+pad(c.getMonth()+1)+'-'+pad(c.getDate());}
+function tbSec(ic,title,L,open,fn){if(!L.length)return '';return '<details class="tbs"'+(open?' open':'')+'><summary><span aria-hidden="true">'+ic+'</span> '+title+' <span class="hint">'+L.length+'</span></summary>'+L.map(fn).join('')+'</details>';}
+function tasksPanel(d){
+  var t=todayStr();if(d!==t)return '';
+  var fl=ui.tf||'all',due=tasksDueBy(t),und=tasksUndated(),bp=function(a,b){return (b.p||0)-(a.p||0)||(a.e||30)-(b.e||30);},
+   ok=function(x){return fl==='all'||(fl==='imp'&&x.p)||(fl==='rec'&&x.r)||(fl==='und'&&!x.due);},
+   top=fl==='all'?due.filter(function(x){return x.p;}).sort(bp).slice(0,3):[];
+  if(fl==='all'&&!top.length)top=due.filter(function(x){return x.due===t;}).sort(bp).slice(0,3);
+  var tid={};top.forEach(function(x){tid[x.id]=1;});
+  var nt=function(x){return !tid[x.id];},row=function(x){return taskRowHTML(x,t);},
+   over=due.filter(function(x){return x.due<t&&ok(x)&&nt(x);}).sort(bp),tod=due.filter(function(x){return x.due===t&&ok(x)&&nt(x);}).sort(bp),
+   un=und.filter(function(x){return ok(x)&&nt(x);}).sort(bp).slice(0,5),
+   dn=(state.tasks||[]).filter(function(x){return !x.x&&((x.done&&x.u&&tdStr(x.u)===t)||(x.dn&&x.dn[x.dn.length-1]===t));}),n=due.length+und.length;
+  var h='<div class="panel tasks" style="--c:var(--accent)"><h3>Daily Board'+(n?' <span class="hint">'+n+' open</span>':'')+'</h3><div class="btns" style="margin-bottom:6px">'+[['all','All'],['imp','Important'],['rec','Recurring'],['und','Undated']].map(function(f){return '<button class="toggle'+(fl===f[0]?' ok':'')+'" data-act="tfilter" data-v="'+f[0]+'" aria-pressed="'+(fl===f[0])+'">'+f[1]+'</button>';}).join('')+'</div>';
+  h+=tbSec('\u2B50','Top 3',top,1,row)+tbSec('\uD83D\uDD25','Overdue',over,1,function(x){return '<div class="trow">'+taskRowInner(x,t)+'<button class="sm" data-act="tpost" data-t="'+x.id+'" aria-label="Postpone to tomorrow">Tomorrow</button>'+(x.p?'<button class="sm" data-act="tlow" data-t="'+x.id+'">Lower priority</button>':'')+'</div>';})+tbSec('\uD83D\uDCC5','Due Today',tod,1,row)+tbSec('\u23F3','Undated',un,1,function(x){return '<div class="trow">'+taskRowInner(x,t)+'<input class="inp tdate" type="date" data-td="'+x.id+'" aria-label="Due date"></div>';})+tbSec('\u2705','Done Today',dn,0,function(x){return '<div class="trow"><span class="itx" style="opacity:.7">\u2713 '+esc(x.t)+'</span></div>';});
+  if(!top.length&&!over.length&&!tod.length&&!un.length&&!dn.length)h+='<p class="hint">Nothing waiting. Add what is on your mind below.</p>';
+  return h+'<div class="tadd"><input class="inp" id="taskIn" placeholder="Add a task. Try: call the bank tomorrow" aria-label="New task"><button class="btn sm2 pri" data-act="tadd" data-in="taskIn">Add</button></div></div>';
+}
+function tskLinkHTML(x){var bl=rbList('O');return (bl.length?'<select class="inp sel" data-tblk="'+x.id+'" aria-label="Link to block"><option value="">Link to block</option>'+bl.map(function(b){return '<option value="'+b.id+'"'+(x.bk===b.id?' selected':'')+'>'+b.t+' '+esc(b.n)+'</option>';}).join('')+'</select>':'')+'<button class="sm" data-act="tfocus" data-t="'+x.id+'">Start focus</button>';}
+function tskSubHTML(x){var L=x.sub||[],dn=L.filter(function(q){return q.d;}).length;return '<details class="tsub"'+(ui.so===x.id?' open':'')+'><summary>Subtasks ('+L.length+')</summary>'+(L.length?'<div class="rbbar"><i style="width:'+Math.round(dn/L.length*100)+'%"></i></div>':'')+L.map(function(q){return '<div class="trow"><button class="sm" data-act="tsubt" data-t="'+x.id+'" data-i="'+q.i+'" aria-pressed="'+(q.d?'true':'false')+'">'+(q.d?'\u2713':'\u25CB')+'</button><span class="itx"'+(q.d?' style="opacity:.6;text-decoration:line-through"':'')+'>'+esc(q.t)+'</span><button class="sm" data-act="tsubd" data-t="'+x.id+'" data-i="'+q.i+'" aria-label="Remove">\u00D7</button></div>';}).join('')+'<div class="tadd"><input class="inp" id="sub_'+x.id+'" placeholder="Add subtask" aria-label="Add subtask"><button class="btn sm2" data-act="tsuba" data-t="'+x.id+'">Add</button></div></details>';}
+function rbLinked(id){var L=(state.tasks||[]).filter(function(x){return !x.x&&!x.done&&x.bk===id;}).slice(0,3);return L.length?'<div class="rbk">'+L.map(function(x){return '<span class="tag">'+esc(x.t)+'</span>';}).join(' ')+'</div>':'';}
+function taskDayReview(d){
+  var t=todayStr();if(d!==t)return '';
+  try{if(localStorage.getItem('lifeos.rv')===t)return '';}catch(e){}
+  var due=tasksDueBy(t),ov=due.filter(function(x){return x.due<t;}),dn=(state.tasks||[]).filter(function(x){return !x.x&&((x.done&&x.u&&tdStr(x.u)===t)||(x.dn&&x.dn[x.dn.length-1]===t));}).length,rec=due.filter(function(x){return x.r&&x.due===t;}).length;
+  if(!ov.length&&!(new Date().getHours()>=20&&(dn||rec)))return '';
+  return '<div class="panel"><h3>Daily Task Review</h3><ul class="coach"><li>Done today: '+dn+'</li><li>Overdue: '+ov.length+'</li><li>Recurring due today: '+rec+'</li></ul><div class="btns" style="margin-top:8px">'+(ov.length?'<button class="btn sm2 pri" data-act="tmoveall">Move all overdue to tomorrow</button>':'')+'<button class="btn sm2" data-act="trvdone">Start new day</button></div></div>';
+}
+function taskStats(){
+  var t=todayStr(),cnt={},tot=0,tg={},ps=[],all=state.tasks||[];
+  all.forEach(function(x){if(x.x)return;if(x.done&&x.u){var k=tdStr(x.u);cnt[k]=(cnt[k]||0)+1;}(x.dn||[]).forEach(function(k){cnt[k]=(cnt[k]||0)+1;});(x.tg||[]).forEach(function(g){tg[g]=(tg[g]||0)+1;});if((x.pc||0)>0&&!x.done)ps.push(x);});
+  var days=[],mx=1;for(var i=29;i>=0;i--){var c=cnt[addDays(t,-i)]||0;tot+=c;if(c>mx)mx=c;days.push(c);}
+  var rec=all.filter(function(x){return !x.x&&x.r&&x.sk;}).sort(function(a,b){return b.sk-a.sk;}).slice(0,3),tk=Object.keys(tg).sort(function(a,b){return tg[b]-tg[a];}).slice(0,10);
+  if(!tot&&!ps.length&&!tk.length&&!rec.length)return '';
+  ps.sort(function(a,b){return b.pc-a.pc;});
+  return '<div class="panel"><h3>Tasks</h3><p class="hint">Last 30 days: '+tot+' done, about '+(tot/30).toFixed(1)+' a day</p><div class="tbars">'+days.map(function(c){return '<i style="height:'+Math.max(2,Math.round(c/mx*40))+'px"></i>';}).join('')+'</div>'+
+   (ps.length?'<p class="hint" style="margin-top:10px">Most postponed</p><ul class="coach">'+ps.slice(0,5).map(function(x){return '<li>'+esc(x.t)+' ('+x.pc+'\u00D7)</li>';}).join('')+'</ul>':'')+
+   (rec.length?'<p class="hint" style="margin-top:10px">Top streaks</p><ul class="coach">'+rec.map(function(x){return '<li>\uD83D\uDD25 '+x.sk+' \u00B7 '+esc(x.t)+'</li>';}).join('')+'</ul>':'')+
+   (tk.length?'<p class="hint" style="margin-top:10px">Tags</p><div class="btns">'+tk.map(function(g){return '<span class="tag">#'+esc(g)+' '+tg[g]+'</span>';}).join(' ')+'</div>':'')+'</div>';
+}
+function qcPrev(){
+  var i=$('#qcIn'),p=$('#qcPrev');if(!i||!p)return;var v=i.value.trim();if(!v||v.charAt(0)==='>'){p.innerHTML='';return;}
+  var o=capParse(v),c=[o.kind==='task'?'Task':'Note'];if(o.due)c.push(o.due);if(o.p)c.push('\u2605 Important');if(o.r)c.push('\u21BB '+({d:'Daily',w:'Weekly',m:'Monthly',y:'Yearly'})[o.r]);if(o.e)c.push(o.e+' min');(o.tg||[]).forEach(function(g){c.push('#'+g);});
+  if(o.bk){var b=(state.rb||[]).find(function(x){return x.id===o.bk;});if(b)c.push('@'+b.n);}
+  p.innerHTML='<span class="hint">Preview</span> '+c.map(function(x){return '<span class="tag">'+esc(x)+'</span>';}).join(' ')+'<p class="hint" style="margin:4px 0 0">'+esc(o.title)+'</p>';
+}
+
+function viewStats(){return viewStatsBase.apply(null,arguments)+taskStats();}
 var SECTIONS=[
  {id:'morning',name:'Morning',c:'--c-morning'},
  {id:'hygiene',name:'Personal Care',c:'--c-hygiene'},
@@ -1169,12 +1331,20 @@ function normalize(s){
   s.periodDone=(s.periodDone&&typeof s.periodDone==='object')?s.periodDone:{};
   (function(){var il=(s.itemLog&&typeof s.itemLog==='object'&&!Array.isArray(s.itemLog))?s.itemLog:{},cut=addDays(todayStr(),-150),o={};
     Object.keys(il).forEach(function(k){var dk=k.charAt(0)==='p'?k.slice(k.indexOf(':',2)+1):k;if(dk>=cut&&il[k]&&typeof il[k]==='object')o[k]=il[k];});s.itemLog=o;})();
-  (function(){var cut=Date.now(),o=[];(Array.isArray(s.rb)?s.rb:[]).forEach(function(x){if(!x||!x.id||typeof x.n!=='string'||!/^\d\d:\d\d$/.test(x.t||'')||!/^[MEO]$/.test(x.d||''))return;var u=+x.u||+x.ts||0;if(x.x&&cut-u>30*86400000)return;var b={id:String(x.id),d:x.d,t:x.t,n:x.n.slice(0,80),m:Math.max(0,Math.min(600,+x.m||0)),ts:+x.ts||u,u:u};if(x.x)b.x=1;o.push(b);});s.rb=o;})();
+  (function(){var cut=Date.now(),o=[];(Array.isArray(s.rb)?s.rb:[]).forEach(function(x){if(!x||!x.id||typeof x.n!=='string'||!/^\d\d:\d\d$/.test(x.t||'')||!/^[MEO]$/.test(x.d||''))return;var u=+x.u||+x.ts||0;if(x.x&&cut-u>30*86400000)return;var b={id:String(x.id),d:x.d,t:x.t,n:x.n.slice(0,80),m:Math.max(0,Math.min(600,+x.m||0)),ts:+x.ts||u,u:u};if(x.x)b.x=1;if(x.a)b.a=1;o.push(b);});if(!o.some(function(x){return !x.x&&x.d==='O';})){var lk=o.some(function(x){return !x.x&&x.d==='M';})?'M':(o.some(function(x){return !x.x&&x.d==='E';})?'E':'');if(lk)o.forEach(function(x){if(x.d===lk)x.d='O';});}s.rb=o;})();
   (function(){var cut=Date.now(),L=Array.isArray(s.tasks)?s.tasks:[],o=[];
     L.forEach(function(x){if(!x||!x.id||typeof x.t!=='string')return;
       var due=/^\d{4}-\d\d-\d\d$/.test(x.due||'')?x.due:'',u=+x.u||+x.ts||0;
       if(x.x&&cut-u>30*86400000)return;if(!x.x&&x.done&&cut-u>60*86400000)return;
-      var t={id:String(x.id),t:x.t.slice(0,200),due:due,done:x.done?1:0,ts:+x.ts||u,u:u};if(x.x)t.x=1;if(x.src)t.src=x.src;o.push(t);});
+      var t={id:String(x.id),t:x.t.slice(0,200),due:due,done:x.done?1:0,ts:+x.ts||u,u:u};if(x.x)t.x=1;if(x.src)t.src=x.src;if(x.p)t.p=1;if(/^[dwmy]$/.test(x.r||''))t.r=x.r;if(+x.e>0)t.e=Math.min(480,+x.e);if(+x.pc>0)t.pc=+x.pc;
+    if(typeof x.nt==='string'&&x.nt)t.nt=x.nt.slice(0,500);
+    if(Array.isArray(x.sub)&&x.sub.length)t.sub=x.sub.slice(0,20).filter(function(q){return q&&typeof q.t==='string'&&q.t;}).map(function(q,qi){return {i:String(q.i||qi),t:q.t.slice(0,80),d:q.d?1:0};});
+    if(Array.isArray(x.tg)&&x.tg.length)t.tg=x.tg.slice(0,5).map(function(g){return String(g).slice(0,20);});
+    if(typeof x.bk==='string'&&x.bk)t.bk=x.bk;
+    if(+x.sk>0)t.sk=+x.sk;if(+x.bsk>0)t.bsk=+x.bsk;if(+x.da>0)t.da=+x.da;
+    if(Array.isArray(x.pd)&&x.pd.length)t.pd=x.pd.slice(-10);
+    if(Array.isArray(x.dn)&&x.dn.length)t.dn=x.dn.slice(-60);
+    o.push(t);});
     s.tasks=o;s.inboxSeen=(s.inboxSeen&&typeof s.inboxSeen==='object'&&!Array.isArray(s.inboxSeen))?s.inboxSeen:{};})();
   s.experiments=(Array.isArray(s.experiments)?s.experiments:[]).filter(function(e){return e&&e.id&&e.t&&e.start&&typeof e.m==='string';});
   s.dayTs=(s.dayTs&&typeof s.dayTs==='object')?s.dayTs:{};
@@ -1634,7 +1804,7 @@ function ghHeaders(cfg,json){
 function ghError(res){
   var m=res.status===401?'GitHub rejected the token (401). Check that it is correct and not expired.'
     :res.status===403?'GitHub denied access (403). The token needs Contents: read and write on this repository.'
-    :res.status===404?'Repository not found (404). Check the name and that the token can access it.'
+    :res.status===404?'Repository not found (404). It may have been deleted or renamed, or the token was not given access to it. Check the name in Cloud sync, then make a fine-grained token for this repository.'
     :'GitHub error '+res.status+'.';
   var e=new Error(m);e.status=res.status;return e;
 }
@@ -1744,14 +1914,15 @@ function undoable(label,keys,parts,mutate){
   var snap={};keys.forEach(function(k){snap[k]=JSON.stringify(state[k]);});
   mutate();
   touch.apply(null,parts);
-  ui.undo={snap:snap,parts:parts};
+  ui.ust=(ui.ust||[]).concat([{snap:snap,parts:parts,at:Date.now()}]).slice(-5);
+  ui.undo=ui.ust[ui.ust.length-1];
   render();
   toast(label,true);
 }
 function doUndo(){
-  var u=ui.undo;if(!u)return;
+  var u=(ui.ust||[]).pop()||ui.undo;if(!u)return;
   Object.keys(u.snap).forEach(function(k){state[k]=JSON.parse(u.snap[k]);});
-  touch.apply(null,u.parts);ui.undo=null;hideToast();render();
+  touch.apply(null,u.parts);ui.undo=(ui.ust||[])[(ui.ust||[]).length-1]||null;hideToast();render();
 }
 function fit(t){
   var cap=Math.round(Math.max(320,(window.innerHeight||800)*0.7));
@@ -2367,7 +2538,7 @@ function viewToday(){
     return '<label class="prow"><span class="pn">'+n+'</span><input class="pin" data-notet="p'+n+'" value="'+esc(tmw['p'+n]||'')+'" placeholder="'+(n===1?'The one thing that matters most':'Priority '+n)+'" aria-label="Tomorrow priority '+n+'"></label>';
   }).join('')+'</details>':'';
   var recur=ui.minOnly?'':needPanel(d)+['weekly','monthly','quarterly','yearly'].map(function(fq){return periodPanel(fq,d);}).join('');
-  return sizeNudge()+nudge+cbBanner+remBanner+wkNudge+heroHTML(d)+stratHTML(d)+tasksPanel(d)+rbToday(d)+sleepCardHTML(d)+
+  return sizeNudge()+nudge+cbBanner+remBanner+wkNudge+heroHTML(d)+stratHTML(d)+taskDayReview(d)+tasksPanel(d)+rbToday(d)+dayPlan(d)+trainNudge(d)+sleepCardHTML(d)+
     '<p class="rule">Rule of the day: <b>'+esc(state.rules[doy%state.rules.length]||'')+'</b></p>'+
     weekStrip(d)+dayCtl(d)+prio+plan+tiles+
     '<div class="toolbar"><button class="toggle'+(okm?' ok':'')+'" data-act="minonly" aria-pressed="'+ui.minOnly+'">Minimum day'+(mn.length?' '+mdone+' of '+mn.length:'')+'</button>'+
@@ -2715,7 +2886,7 @@ function viewPlan(){
   return '<div class="panel" style="margin-top:12px"><h3>Goals</h3><div class="addf"><input class="inp" id="gTitle" placeholder="New goal, for example: Squat 100 kg" aria-label="Goal title"><select class="inp" id="gArea" aria-label="Area">'+SECTIONS.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>';}).join('')+'</select><input class="inp" id="gDue" type="date" aria-label="Due date"></div>'+
     '<div class="addf" style="grid-template-columns:1fr auto"><input class="inp" id="gWhy" placeholder="Why does it matter? (optional)" aria-label="Why"><button class="btn pri" data-act="gadd">Add goal</button></div>'+
     (gh||'<div class="empty" style="margin-top:12px">No goals yet. Add your 90-day goals here and break them into steps.</div>')+'</div>'+
-    tasksPlanPanel()+expPanel()+'<div class="panel"><h3>Personal rules</h3><div class="today-rule"><div class="hint" style="color:inherit;opacity:.7">Rule of the day</div><div class="en">'+esc(state.rules[doy%state.rules.length]||'')+'</div></div>'+
+    recurPanel()+taskReview()+tasksPlanPanel()+expPanel()+'<div class="panel"><h3>Personal rules</h3><div class="today-rule"><div class="hint" style="color:inherit;opacity:.7">Rule of the day</div><div class="en">'+esc(state.rules[doy%state.rules.length]||'')+'</div></div>'+
     state.rules.map(function(x,ri){return '<div class="pli"><div class="pli-top" style="grid-template-columns:1fr auto auto"><input class="inp" data-rule="'+ri+'" value="'+esc(x)+'" aria-label="Rule '+(ri+1)+'"><button class="sm mv" data-act="rulemove" data-i="'+ri+'" aria-label="Move up">\u2191</button><button class="rm" data-act="rulerm" data-i="'+ri+'" aria-label="Remove">\u00D7</button></div></div>';}).join('')+
     '<div class="addf" style="grid-template-columns:1fr auto;margin-top:10px"><input class="inp" id="newRule" placeholder="Add a rule" aria-label="New rule"><button class="btn pri" data-act="ruleadd">Add</button></div></div>'+
     rbPanel()+rbReviewPanel()+'<div class="panel"><h3>Minimum day</h3><p class="hint" style="margin-bottom:8px">On a bad day, do these and the day still counts.</p><div class="minbox" style="--c:var(--c-body)">'+(mn.length?mn.map(function(h){return rowHTML(h,ui.date);}).join(''):'<p class="hint" style="padding:12px 0">Mark habits as minimum day in Settings.</p>')+'</div></div>';
@@ -2876,7 +3047,7 @@ function insights(mo,wk,pfW){
   var bn=bottleneck();if(bn)out.push('Weakest block last week: <b>'+esc(bn.h.n)+'</b> ('+bn.pct+'%).');
   return out;
 }
-function viewStats(){
+function viewStatsBase(){
   var t=todayStr(),wp=periodOf('w',t);
   var wk=rangeStats(wp.start,wp.end),mo=rangeStats(t.slice(0,7)+'-01',t),qp=periodOf('q',t),qq=rangeStats(qp.start,qp.end),yr=rangeStats(t.slice(0,4)+'-01-01',t),st=streaks(),tdy=dayStats(t);
   var pw=periodFacts(addDays(t,-6),t),pm=periodFacts(t.slice(0,7)+'-01',t);
@@ -2919,7 +3090,7 @@ function setGeneral(){
     '<div class="panel"><h3>Timers</h3><div class="grid3">'+nf('s:focus','Focus (min)',s.focus)+nf('s:short','Short break (min)',s.short)+nf('s:long','Long break (min)',s.long)+nf('s:every','Long break every N sessions',s.every)+nf('s:rest','Rest timer after a set (seconds, 0 = off)',s.rest,5)+'</div>'+
     '<div class="btns"><button class="toggle" data-act="tsound" aria-pressed="'+s.sound+'">Sound</button><button class="toggle" data-act="tauto" aria-pressed="'+s.auto+'">Auto-tick habits from logs</button><button class="toggle" data-act="tmindef" aria-pressed="'+s.minDefault+'">Start each day in Minimum Day view</button><button class="toggle" data-act="tnotify" aria-pressed="'+s.notify+'">Notify me when timers finish, even in the background</button></div>'+
     '<p class="hint" style="margin-top:8px">Auto-tick marks Training / Movement, Track Calories, Track Protein, Sleep 7+ Hours, Pomodoro / Focus Work, Morning Stretch, Evening Stretch and Mobility when you log them.</p></div>'+
-    '<div class="panel"><h3>Appearance and region</h3>'+
+    langPanel()+'<div class="panel"><h3>Appearance and region</h3>'+
     '<div class="subtabs" role="group" aria-label="Theme" style="margin-top:0">'+[['auto','System'],['light','Light'],['dark','Dark']].map(function(x){return '<button class="tab" data-act="theme" data-t="'+x[0]+'" aria-pressed="'+(s.theme===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>'+
     '<div class="grid2" style="margin-top:6px"><label class="lbl"><span>Currency label</span><input class="inp" data-cur="1" maxlength="6" value="'+esc(s.cur)+'" placeholder="EGP"></label>'+
     '<label class="lbl"><span>Week starts on</span><select class="inp" data-wk0="1">'+[[6,'Saturday'],[0,'Sunday'],[1,'Monday']].map(function(x){return '<option value="'+x[0]+'"'+(s.wk0===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label></div>'+
@@ -3299,14 +3470,32 @@ document.addEventListener('click',function(e){
       state.settings.notify=false;touch('core');render();break;}
     case 'tadd':{var tIn=$('#'+(el.dataset.in||'taskIn')),tv=((tIn&&tIn.value)||'').trim();if(!tv){toast('Write the task first.');break;}
       var tPc=parseCapture(tv,todayStr());taskAdd(tPc.title,tPc.kind==='task'?tPc.due:'');toast('Task added'+(tPc.due?' for '+dueLabel(tPc.due,todayStr()).toLowerCase():''));focusSel='#'+(el.dataset.in||'taskIn');render();break;}
-    case 'ttoggle':{var tk=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(tk){tk.done=1;tk.u=Date.now();touch('core');buzz(12);toast('Done: '+tk.t.slice(0,40));render();}break;}
-    case 'tdel':{var td=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(td){td.x=1;td.u=Date.now();touch('core');toast('Task deleted');render();}break;}
+    case 'ttoggle':{var tk=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(tk){if(tk.r){var rc=taskRecCalc(tk);undoable('Done. Next: '+rc.due+(rc.sk>1?' \u00B7 streak '+rc.sk:''),['tasks'],['core'],function(){taskDoneRec(tk);});buzz(12);}else{tk.done=1;tk.u=Date.now();touch('core');toast('Done: '+tk.t.slice(0,40));buzz(12);render();}}break;}
+    case 'tdel':{var td=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(td)undoable('Task deleted',['tasks'],['core'],function(){td.x=1;td.u=Date.now();});break;}
     case 'rbd':ui.rbd=el.dataset.k;render();break;
+    case 'rbshift':{var sv=+el.dataset.v;rbList('O').forEach(function(x){var m=(hm2m(x.t)+sv+1440)%1440;x.t=pad(Math.floor(m/60))+':'+pad(m%60);x.u=Date.now();});touch('core');render();break;}
+    case 'icsroutine':icsRoutine();break;
+    case 'lang':try{localStorage.setItem('lifeos.lang',el.dataset.v);}catch(e){}location.reload();break;
+    case 'rbanc':{var ab=(state.rb||[]).find(function(x){return x.id===el.dataset.b;});if(ab){ab.a=ab.a?0:1;ab.u=Date.now();touch('core');render();}break;}
+    case 'rbanchors':try{localStorage.setItem('lifeos.rbA',localStorage.getItem('lifeos.rbA')==='1'?'0':'1');}catch(e){}render();break;
+    case 'rbtick':{var tk='rb:'+el.dataset.b,td=todayStr();setCnt(tk,td,cntOf(tk,td)?0:1);if(navigator.vibrate)try{navigator.vibrate(8);}catch(e){}render();break;}
     case 'rbadd':{var rt=$('#rbT').value,rn=($('#rbN').value||'').trim(),rm=parseInt($('#rbM').value,10)||0;if(!rn||!/^\d\d:\d\d$/.test(rt)){toast('Add a time and a name');break;}rbAdd(ui.rbd||rbType(todayStr()),rt,rn.slice(0,80),Math.max(0,Math.min(600,rm)));touch('core');focusSel='#rbN';render();break;}
-    case 'rbdel':{var rx=(state.rb||[]).find(function(x){return x.id===el.dataset.b;});if(rx){rx.x=1;rx.u=Date.now();touch('core');render();}break;}
-    case 'rbstart':{var rk=ui.rbd||rbType(todayStr());RB_START[rk].forEach(function(r){rbAdd(rk,r[0],r[1],r[2]);});touch('core');toast('Starter routine added. Edit it freely.');render();break;}
+    case 'rbdel':{var rx2=(state.rb||[]).find(function(x){return x.id===el.dataset.b;});if(rx2)undoable('Block removed',['rb'],['core'],function(){rx2.x=1;rx2.u=Date.now();});break;}
+    case 'rbstart':{var sk=el.dataset.k||'O';RB_START[sk].forEach(function(r){rbAdd('O',r[0],LANG==='ar'?trAr(r[1]):r[1],r[2],sk==='L'||/wake|sleep|train|plan tomorrow/i.test(r[1]));});touch('core');toast('Starter routine added. Edit it freely.');render();break;}
     case 'rbcopy':{rbList(el.dataset.k).forEach(function(x){rbAdd(ui.rbd||rbType(todayStr()),x.t,x.n,x.m);});touch('core');render();break;}
-    case 'tpost':{var tp=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(tp){tp.due=addDays(todayStr(),1);tp.u=Date.now();touch('core');toast('Moved to tomorrow');render();}break;}
+    case 'rcadd':{var rp=el.dataset.p,ri=$('#rcIn_'+rp),rv=ri?ri.value.trim():'';if(!rv)break;var rt=taskAdd(rv,todayStr());if(rt){rt.r=rp;rt.u=Date.now();touch('core');}focusSel='#rcIn_'+rp;render();break;}
+    case 'rcstart':{var sp2=el.dataset.p,td0=todayStr();(RC_START[sp2]||[]).forEach(function(r,i){var tt=taskAdd(LANG==='ar'?trAr(r[0]):r[0],addDays(td0,sp2==='d'?0:(sp2==='w'?1+i:(sp2==='m'?3+i*2:14+i*7))));if(tt){tt.r=sp2;tt.e=r[1];tt.u=Date.now();}});touch('core');render();break;}
+    case 'tfilter':ui.tf=el.dataset.v;render();break;
+    case 'tlow':{var tl=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(tl){delete tl.p;tl.u=Date.now();touch('core');render();}break;}
+    case 'tfocus':{var tf=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(tf){pomo.label=tf.t;ui.tab='focus';render();}break;}
+    case 'tsuba':{var sa=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;}),si=$('#sub_'+el.dataset.t),sv2=si?si.value.trim():'';if(sa&&sv2&&(sa.sub||[]).length<20){sa.sub=(sa.sub||[]).concat([{i:nid(state,'s'),t:sv2.slice(0,80),d:0}]);sa.u=Date.now();ui.so=sa.id;touch('core');focusSel='#sub_'+sa.id;render();}break;}
+    case 'tsubt':{var sb=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(sb&&sb.sub){sb.sub.forEach(function(q){if(q.i===el.dataset.i)q.d=q.d?0:1;});sb.u=Date.now();ui.so=sb.id;touch('core');render();}break;}
+    case 'tsubd':{var sd=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(sd&&sd.sub){sd.sub=sd.sub.filter(function(q){return q.i!==el.dataset.i;});sd.u=Date.now();ui.so=sd.id;touch('core');render();}break;}
+    case 'tmoveall':{var tm=addDays(todayStr(),1),od=tasksDueBy(todayStr()).filter(function(x){return x.due<todayStr();});undoable('Moved overdue to tomorrow',['tasks'],['core'],function(){od.forEach(function(x){x.pd=(x.pd||[]).concat([{f:x.due||'',t:tm,u:Date.now()}]).slice(-10);x.due=tm;x.pc=(x.pc||0)+1;x.u=Date.now();});});break;}
+    case 'trvdone':try{localStorage.setItem('lifeos.rv',todayStr());}catch(e){}render();break;
+    case 'tstar':{var ts2=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(ts2){if(ts2.p)delete ts2.p;else ts2.p=1;ts2.u=Date.now();touch('core');render();}break;}
+    case 'test':{var te=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(te){var EL=[0,15,30,60,90,120],ei=EL.indexOf(te.e||0);te.e=EL[(ei+1)%EL.length];if(!te.e)delete te.e;te.u=Date.now();touch('core');render();}break;}
+    case 'tpost':{var tp=(state.tasks||[]).find(function(x){return x.id===el.dataset.t;});if(tp){tp.pd=(tp.pd||[]).concat([{f:tp.due||'',t:addDays(todayStr(),1),u:Date.now()}]).slice(-10);tp.due=addDays(todayStr(),1);tp.pc=(tp.pc||0)+1;tp.u=Date.now();touch('core');toast('Moved to tomorrow');render();}break;}
     case 'tcal':icsTask(el.dataset.t);break;
     case 'icsdaily':icsDaily();break;
     case 'tclear':{var nowU=Date.now();(state.tasks||[]).forEach(function(x){if(!x.x&&x.done){x.x=1;x.u=nowU;}});touch('core');render();break;}
@@ -3359,7 +3548,7 @@ document.addEventListener('input',function(e){
   }
   else if(ds.pi){var q=ds.pi.split(':'),pl=planById(ui.train.plan);if(pl&&pl.items[+q[0]]){pl.items[+q[0]][q[1]]=(q[1]==='sets')?(parseInt(t.value,10)||1):t.value;touch('train');}}
   else if(ds.plname){var pl2=planById(ui.train.plan);if(pl2){pl2.n=t.value||'Plan';touch('train');}}
-  else if(ds.rbt!==undefined||ds.rbn!==undefined||ds.rbm!==undefined){var rid=ds.rbt||ds.rbn||ds.rbm,rb=(state.rb||[]).find(function(x){return x.id===rid;});if(rb){if(ds.rbt!==undefined){if(/^\d\d:\d\d$/.test(t.value))rb.t=t.value;else t.value=rb.t;}else if(ds.rbn!==undefined){if(t.value.trim())rb.n=t.value.trim().slice(0,80);else t.value=rb.n;}else rb.m=Math.max(0,Math.min(600,parseInt(t.value,10)||0));rb.u=Date.now();touch('core');}}
+  else if(ds.rbt!==undefined||ds.rbn!==undefined||ds.rbm!==undefined){var rid=ds.rbt||ds.rbn||ds.rbm,rb=(state.rb||[]).find(function(x){return x.id===rid;});if(rb){if(ds.rbt!==undefined){if(/^\d\d:\d\d$/.test(t.value))rb.t=t.value;}else if(ds.rbn!==undefined){if(t.value.trim())rb.n=t.value.trim().slice(0,80);}else rb.m=Math.max(0,Math.min(600,parseInt(t.value,10)||0));rb.u=Date.now();touch('core');}}
   else if(ds.rule!==undefined){var rv2=t.value.trim();if(rv2)state.rules[+ds.rule]=rv2;else t.value=state.rules[+ds.rule];touch('core');}
   else if(ds.prog){var pk=ds.prog;state.program=state.program||{};if(pk==='start')state.program.start=t.value||'';else state.program[pk]=Math.max(1,parseInt(t.value,10)||1);touch('train');render();}
   else if(ds.plabel){pomo.label=t.value;}
@@ -3378,6 +3567,8 @@ document.addEventListener('change',function(e){
   else if(ds.hs){var h2=state.habits.find(function(x){return x.id===ds.hs;});if(h2&&SEC[t.value]){h2.s=t.value;touch('core');render();}}
   else if(ds.hf){var h6=state.habits.find(function(x){return x.id===ds.hf;});if(h6&&FREQ_SET[t.value]){h6.freq=t.value;touch('core');render();}}
   else if(ds.rem){if(/^\d\d:\d\d$/.test(t.value)){state.settings['rem'+ds.rem]=t.value;touch('core');}}
+  else if(ds.tblk!==undefined){var tb=(state.tasks||[]).find(function(x){return x.id===ds.tblk;});if(tb){if(t.value)tb.bk=t.value;else delete tb.bk;tb.u=Date.now();touch('core');render();}}
+  else if(ds.trep!==undefined){var tr=(state.tasks||[]).find(function(x){return x.id===ds.trep;});if(tr){if(t.value)tr.r=t.value;else delete tr.r;tr.u=Date.now();touch('core');render();}}
   else if(ds.td){var tt2=(state.tasks||[]).find(function(x){return x.id===ds.td;});if(tt2){tt2.due=/^\d{4}-\d\d-\d\d$/.test(t.value)?t.value:'';tt2.u=Date.now();touch('core');render();}}
   else if(ds.hsh){var h7=state.habits.find(function(x){return x.id===ds.hsh;});if(h7){h7.sh=(t.value==='M'||t.value==='E')?t.value:'';touch('core');render();}}
   else if(ds.htg){var h8=state.habits.find(function(x){return x.id===ds.htg;});if(h8){h8.tg=Math.max(0,Math.floor(num(t.value)||0));touch('core');render();}}
@@ -3488,9 +3679,10 @@ function qcCmds(){
 function qcOpen(cmd){
   if(qcEl)return;
   qcEl=document.createElement('div');qcEl.id='qc';qcEl.setAttribute('role','dialog');qcEl.setAttribute('aria-modal','true');qcEl.setAttribute('aria-label','Quick capture');
-  qcEl.innerHTML='<div class="qcbox"><textarea id="qcIn" class="inp" rows="2" autocomplete="off" placeholder="Capture a thought, or type > for commands" aria-label="Quick capture"></textarea><div id="qcList" class="qclist"></div><p class="hint">Enter saves. Shift+Enter adds a line. Type &gt; for commands. Esc closes.</p></div>';
+  qcEl.innerHTML='<div class="qcbox"><textarea id="qcIn" class="inp" rows="2" autocomplete="off" placeholder="Capture a thought, or type > for commands" aria-label="Quick capture"></textarea><div id="qcPrev" class="qcprev"></div><div class="btns qcq"><button class="sm" data-q=" !">Important</button><button class="sm" data-q=" every day">Daily</button><button class="sm" data-q=" every week">Weekly</button><button class="sm" data-q=" 30 min">30 min</button><button class="sm" data-q=" 1h">1 h</button></div><div id="qcList" class="qclist"></div><p class="hint">Enter saves. Shift+Enter adds a line. Type &gt; for commands. Esc closes.</p></div>';
   document.body.appendChild(qcEl);
   var i=$('#qcIn');i.value=cmd?'>':'';i.addEventListener('input',function(){qcSel=0;qcDraw();});
+  qcEl.addEventListener('click',function(e){var qb=e.target.closest&&e.target.closest('[data-q]');if(qb){i.value=i.value.replace(/\s+$/,'')+qb.dataset.q;i.focus();qcDraw();}});
   qcEl.addEventListener('click',function(e){if(e.target===qcEl)qcClose();var b=e.target.closest&&e.target.closest('.qcitem');if(b){qcSel=+b.dataset.i;qcRun();}});
   qcSel=0;qcDraw();i.focus();
 }
@@ -3501,6 +3693,7 @@ function qcDraw(){
   else qcItems=[];
   if(qcSel>=qcItems.length)qcSel=0;
   l.innerHTML=qcItems.map(function(c,n){return '<button class="qcitem" data-i="'+n+'" aria-selected="'+(n===qcSel)+'">'+esc(c.l)+'</button>';}).join('');
+  qcPrev();
 }
 function qcRun(){
   var i=$('#qcIn');if(!i)return;var v=i.value;
@@ -3535,8 +3728,10 @@ if(sq.get('share')){var sv=[];['title','text','url'].forEach(function(k){var v=(
 var sx=sv.join(' ').slice(0,400);if(sx){var sp=parseCapture(sx,todayStr());if(sp.kind==='task')taskAdd(sp.title,sp.due);else{state.qnotes.unshift({id:nid(state,'n'),t:sp.title.slice(0,80),b:sp.title.length>80?sp.title:'',pin:false,inb:1,ts:Date.now(),upd:Date.now()});touch('journal');}
 setTimeout(function(){toast(sp.kind==='task'?'Task added from Share':'Saved to Notes from Share');},500);}
 history.replaceState(null,'',location.pathname);}}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&String(e.key).toLowerCase()==='z'){if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.nodeName)||''))return;var us=ui.ust||[];if(us.length&&Date.now()-us[us.length-1].at<60000){e.preventDefault();doUndo();}}});
+if(LANG==='ar'){var rt=document.documentElement;rt.lang='ar';rt.dir='rtl';var mo=new MutationObserver(function(ms){mo.disconnect();ms.forEach(function(m){if(m.type==='characterData')i18n(m.target);else m.addedNodes.forEach(i18n);});mo.observe(document.body,{childList:true,subtree:true,characterData:true});});mo.observe(document.body,{childList:true,subtree:true,characterData:true});}
 setInterval(function(){try{var e=document.getElementById('rbcard');if(!e||document.hidden)return;var h=document.createElement('div');h.innerHTML=rbToday(todayStr());var nn=h.firstElementChild;if(!nn)return;var o=e.querySelector('details'),no=nn.querySelector('details');if(o&&o.open&&no)no.open=true;e.replaceWith(nn);}catch(x){}},60000);
-render();if(lockDue())showLock();regPeriodic();syncReminder();
+render();if(LANG==='ar')i18n(document.body);if(lockDue())showLock();regPeriodic();syncReminder();
 setTimeout(initSync,0);
 })();
 </script>
